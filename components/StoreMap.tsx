@@ -40,7 +40,9 @@ export default function StoreMap() {
   useEffect(() => {
     if (!center) return;
     setStatus("loading");
-    fetch(`/api/stores?lat=${center[0]}&lon=${center[1]}&r=${RADIUS}`)
+      const lat = center[0].toFixed(3);
+      const lon = center[1].toFixed(3);
+      fetch(`/api/stores?lat=${lat}&lon=${lon}&r=${RADIUS}`)
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d)) {
@@ -83,7 +85,7 @@ export default function StoreMap() {
 
       <MapContainer center={center} zoom={15} style={{ height: 500, width: "100%", borderRadius: 16 }}>
         <TileLayer
-          attribution="&copy; OpenStreetMap contributors"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <CircleMarker center={center} radius={9} pathOptions={{ color: "#1d4ed8", fillColor: "#3b82f6", fillOpacity: 0.9 }}>
