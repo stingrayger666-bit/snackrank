@@ -5,7 +5,7 @@ import { isRateLimited, tooManyRequests } from '@/app/lib/rate-limit';
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { name?: unknown; email?: unknown; password?: unknown; inviteCode?: unknown };
+    const body = (await request.json()) as { name?: unknown; email?: unknown; password?: unknown; inviteCode?: unknown; agreedToTerms?: unknown };
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     const password = typeof body.password === 'string' ? body.password : '';
@@ -22,6 +22,9 @@ export async function POST(request: Request) {
     }
     if (inviteCode && !/^[A-F0-9]{10}$/.test(inviteCode)) {
       return NextResponse.json({ error: '邀請碼格式不正確，請確認後再試。' }, { status: 400 });
+    }
+    if (body.agreedToTerms !== true) {
+      return NextResponse.json({ error: '請先閱讀並同意隱私權政策與服務條款。' }, { status: 400 });
     }
     if (await isRateLimited('signup-ip', getClientIpHash(request), 5, 3600)) {
       return tooManyRequests();

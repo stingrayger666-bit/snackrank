@@ -10,19 +10,24 @@ export default function SignupPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [inviteCode, setInviteCode] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
+    if (!agreed) {
+      setError('請先閱讀並同意隱私權政策與服務條款。');
+      return;
+    }
     setIsSubmitting(true);
 
     try {
       const response = await fetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, inviteCode }),
+        body: JSON.stringify({ name, email, password, inviteCode, agreedToTerms: agreed }),
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(result.error ?? '註冊失敗');
@@ -67,7 +72,23 @@ export default function SignupPage() {
             autoCapitalize="characters"
           />
         </div>
-
+        <div className="field">
+          <label htmlFor="agreed" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+            <input
+              id="agreed"
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              style={{ width: 'auto', marginTop: 4 }}
+            />
+            <span>
+              我已閱讀並同意
+              <Link href="/privacy" target="_blank" style={{ color: '#2f6fed', fontWeight: 700 }}>隱私權政策</Link>
+              與
+              <Link href="/terms" target="_blank" style={{ color: '#2f6fed', fontWeight: 700 }}>服務條款</Link>
+            </span>
+          </label>
+        </div>
         {error ? <p className="form-error">{error}</p> : null}
 
         <div className="form-actions">
