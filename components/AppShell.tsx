@@ -88,6 +88,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className="page-shell">{children}</main>
+
+      <footer style={{ textAlign: 'center', padding: '24px 16px', fontSize: 14 }}>
+        <Link href="/privacy">隱私權政策</Link>
+        {' ｜ '}
+        <Link href="/terms">服務條款</Link>
+      </footer>
     </>
   );
 }
