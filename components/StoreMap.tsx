@@ -62,7 +62,7 @@ export default function StoreMap() {
             : "無法取得你的位置，目前顯示預設區域。"
         );
       },
-      { timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   };
 
