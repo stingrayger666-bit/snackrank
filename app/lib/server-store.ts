@@ -805,3 +805,26 @@ function migrateDatabase(database: Database) {
     database.anonymousVersion = 2;
   }
 }
+
+export async function deleteReview({
+  reviewId,
+  userId,
+  isAdmin,
+}: {
+  reviewId: string;
+  userId: string;
+  isAdmin: boolean;
+}) {
+  const review = await prisma.review.findUnique({ where: { id: reviewId } });
+  if (!review) return { error: 'not_found' as const };
+  if (!isAdmin && review.userId !== userId) return { error: 'forbidden' as const };
+
+  await prisma.review.delete({ where: { id: reviewId } });
+
+  const urls = [
+    ...(review.imageUrls ? review.imageUrls.split('|') : []),
+    ...(review.imageUrl ? [review.imageUrl] : []),
+  ].filter(Boolean);
+
+  return { ok: true as const, imageUrls: Array.from(new Set(urls)) };
+}
