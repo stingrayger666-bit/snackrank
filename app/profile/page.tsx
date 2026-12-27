@@ -10,7 +10,9 @@ export default function ProfilePage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [inviteCodeCopied, setInviteCodeCopied] = useState(false);
-
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState('');
+  
   useEffect(() => {
     Promise.all([
       fetch('/api/auth/me', { cache: 'no-store' }).then((response) => response.json()),
@@ -22,6 +24,22 @@ export default function ProfilePage() {
       })
       .finally(() => setIsLoading(false));
   }, []);
+
+  const handleDelete = async (reviewId: string) => {
+    if (!window.confirm('確定要刪除這則評價嗎？刪除後無法復原，也不會退回已獲得的積分。')) return;
+    setDeleteError('');
+    setDeletingId(reviewId);
+    try {
+      const response = await fetch(`/api/reviews/${reviewId}`, { method: 'DELETE' });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? '刪除失敗');
+      setReviews((current) => current.filter((review) => review.id !== reviewId));
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : '刪除失敗');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   if (isLoading) {
     return <div className="content-box">正在載入會員資料...</div>;
@@ -101,6 +119,7 @@ export default function ProfilePage() {
 
       <div className="card" style={{ padding: '1.5rem' }}>
         <h3 style={{ marginTop: 0 }}>我的評價</h3>
+        {deleteError ? <p className="form-error">{deleteError}</p> : null}
         {reviews.length === 0 ? (
           <p style={{ color: '#6b7280' }}>還沒有發表過評價。</p>
         ) : (
@@ -131,6 +150,17 @@ export default function ProfilePage() {
                     ))}
                   </div>
                 ) : null}
+                  
+                <div style={{ marginTop: '0.75rem' }}>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => handleDelete(review.id)}
+                    disabled={deletingId === review.id}
+                  >
+                    {deletingId === review.id ? '刪除中…' : '刪除評價'}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
