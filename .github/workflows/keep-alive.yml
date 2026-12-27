@@ -1,0 +1,15 @@
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the site API (touches the database)
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 20 \
+            https://snackrank.vercel.app/api/home-stats
