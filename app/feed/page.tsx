@@ -12,19 +12,39 @@ export default function FeedPage() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     Promise.all([
       fetch('/api/reviews', { cache: 'no-store' }).then((response) => response.json()),
       fetch('/api/auth/me', { cache: 'no-store' }).then((response) => response.json()),
     ])
-      .then(([reviewResult, userResult]: [{ reviews: Review[] }, { user: User | null }]) => {
+        .then(([reviewResult, userResult]: [{ reviews: Review[] }, { user: User | null; isActivityAdmin?: boolean }]) => {
         setReviews(reviewResult.reviews);
         setCurrentUser(userResult.user);
+        setIsAdmin(userResult.isActivityAdmin === true);
       })
       .finally(() => setIsLoading(false));
   }, []);
 
+  const handleAdminDelete = async (review: Review) => {
+    if (!window.confirm(`以管理員身分刪除「${review.product}」這則評價？刪除後無法復原。`)) return;
+    setDeleteError('');
+    setDeletingId(review.id);
+    try {
+      const response = await fetch(`/api/reviews/${review.id}`, { method: 'DELETE' });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? '刪除失敗');
+      setReviews((current) => current.filter((item) => item.id !== review.id));
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : '刪除失敗');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+  
   const filteredReviews = categoryFilter
     ? reviews.filter((review) => review.category === categoryFilter)
     : reviews;
@@ -50,6 +70,7 @@ export default function FeedPage() {
         </div>
       </div>
       {isLoading ? <p>載入評價中...</p> : null}
+      {deleteError ? <p className="form-error">{deleteError}</p> : null}
       <div className="store-review-sections">
         {stores.map((store) => {
           const storeReviews = filteredReviews.filter((review) => review.store === store);
@@ -85,6 +106,19 @@ export default function FeedPage() {
                               className="review-photo"
                             />
                           ))}
+                        </div>
+                      ) : null}
+                    
+                      {isAdmin ? (
+                        <div style={{ marginTop: '0.75rem' }}>
+                          <button
+                            type="button"
+                            className="button secondary"
+                            onClick={() => handleAdminDelete(review)}
+                            disabled={deletingId === review.id}
+                          >
+                            {deletingId === review.id ? '刪除中…' : '管理員刪除'}
+                          </button>
                         </div>
                       ) : null}
                     </article>
