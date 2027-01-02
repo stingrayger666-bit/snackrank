@@ -10,16 +10,12 @@ type HomeStats = {
   rewards: number;
 };
 
-const hotProducts = [
-  { name: '阿華田冰淇淋風味飲品', score: '4.9', store: '7-11' },
-  { name: '炭烤雞腿便當', score: '4.8', store: 'FamilyMart' },
-  { name: '抹茶拿鐵', score: '4.7', store: 'OK Mart' },
-  { name: '鹽之花蛋糕', score: '4.6', store: '7-11' },
-];
+type HotProduct = { store: string; product: string; average: number; count: number };
 
 export default function HomePage() {
   const [stats, setStats] = useState<HomeStats | null>(null);
   const [statsError, setStatsError] = useState('');
+  const [hotProducts, setHotProducts] = useState<HotProduct[]>([]);
 
   useEffect(() => {
     const refreshStats = async () => {
@@ -39,6 +35,13 @@ export default function HomePage() {
     return () => window.clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    fetch('/api/hot-products', { cache: 'no-store' })
+      .then((response) => response.json())
+      .then((result: { products?: HotProduct[] }) => setHotProducts(result.products ?? []))
+      .catch(() => setHotProducts([]));
+  }, []);
+  
   const numberFormat = new Intl.NumberFormat('zh-TW');
   const statItems = [
     { label: '會員數', value: stats?.members },
@@ -82,17 +85,22 @@ export default function HomePage() {
           <h2>熱門商品</h2>
           <Link href="/feed">查看全部</Link>
         </div>
-        <div className="list-grid">
-          {hotProducts.map((item) => (
-            <div key={item.name} className="product-item">
-              <div className="product-topline">
-                <span className="tag">{item.store}</span>
-                <span className="rating">⭐ {item.score}</span>
+        {hotProducts.length > 0 ? (
+          <div className="list-grid">
+            {hotProducts.map((item) => (
+              <div key={`${item.store}-${item.product}`} className="product-item">
+                <div className="product-topline">
+                  <span className="tag">{item.store}</span>
+                  <span className="rating">⭐ {item.average} / 100</span>
+                </div>
+                <h3>{item.product}</h3>
+                <p style={{ margin: 0, color: '#6b7280', fontSize: '0.875rem' }}>{item.count} 則評價</p>
               </div>
-              <h3>{item.name}</h3>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <p style={{ margin: 0, color: '#6b7280' }}>統計中</p>
+        )}
       </section>
     </div>
   );
